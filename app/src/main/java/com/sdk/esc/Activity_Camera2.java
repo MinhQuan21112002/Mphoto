@@ -112,6 +112,7 @@ public class Activity_Camera2 extends AppCompatActivity implements ControlPageCo
     private final int PRINT_FAILURE = 0;
     private static final int REQUEST_CAMERA_PERMISSION = 200;
     private static final int REQUEST_STORAGE_PERMISSION = 201;
+    private static final int REQUEST_WIFI_SSID_PERMISSION = 202;
     /** Luồng riêng cho upload server — không dùng chung queue in máy in. */
     private final ExecutorService uploadExecutorService = Executors.newSingleThreadExecutor();
     private UsbDevice device = null;
@@ -1332,11 +1333,21 @@ public class Activity_Camera2 extends AppCompatActivity implements ControlPageCo
             StreamConfigurationMap map = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
             assert map != null;
             imageDimension = map.getOutputSizes(SurfaceTexture.class)[0];
-            if (ActivityCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED
-                    || ActivityCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(Activity_Camera2.this,
-                        new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO},
-                        REQUEST_CAMERA_PERMISSION);
+            boolean needCamera = ActivityCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+                    != PackageManager.PERMISSION_GRANTED;
+            boolean needAudio = ActivityCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                    != PackageManager.PERMISSION_GRANTED;
+            ArrayList<String> permissions = new ArrayList<>();
+            if (needCamera || needAudio) {
+                // Keep CAMERA first because the existing result handler checks the first grant result.
+                permissions.add(Manifest.permission.CAMERA);
+                permissions.add(Manifest.permission.RECORD_AUDIO);
+            }
+            boolean wifiPermissionAdded = WifiNetworkInfo.appendPermissionIfNeeded(this, permissions);
+            if (!permissions.isEmpty()) {
+                int requestCode = wifiPermissionAdded && !needCamera && !needAudio
+                        ? REQUEST_WIFI_SSID_PERMISSION : REQUEST_CAMERA_PERMISSION;
+                ActivityCompat.requestPermissions(this, permissions.toArray(new String[0]), requestCode);
                 return;
             }
 
@@ -1417,6 +1428,10 @@ public class Activity_Camera2 extends AppCompatActivity implements ControlPageCo
             } else {
                 Toast.makeText(this, "Storage permission denied", Toast.LENGTH_SHORT).show();
             }
+        }
+        if (requestCode == REQUEST_CAMERA_PERMISSION || requestCode == REQUEST_WIFI_SSID_PERMISSION) {
+            WifiNetworkInfo.invalidateCache();
+            SocketService.getInstance().refreshCameraSettingsForControlPage();
         }
     }
 

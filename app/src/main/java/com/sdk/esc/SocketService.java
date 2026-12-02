@@ -41,6 +41,7 @@ public class SocketService {
     private volatile Socket socket;
     private volatile Socket evfSocket;
     private volatile boolean lastCameraConnected;
+    private volatile boolean deviceMgmtEvfMirror;
     private String lastBatterySignature = "";
     private android.content.Context appContext;
     private String boundSocketUrl;
@@ -580,6 +581,14 @@ public class SocketService {
                     + " managerReconnecting=" + owner.io().isReconnecting());
         });
 
+        owner.on("device-mgmt-evf-mirror", args -> {
+            JSONObject payload = coerceJsonObject(args);
+            if (evfSocket != owner || !machineMatches(payload)) return;
+            deviceMgmtEvfMirror = payload.optBoolean("enabled", false);
+            Log.d(TAG, "Device Manager socket mirror=" + deviceMgmtEvfMirror);
+            EvfMicSocketCapture.getInstance().syncCaptureState();
+        });
+
         owner.on("evf-stream-subscribe", args -> {
             if (evfSocket != owner || !machineMatches(coerceJsonObject(args))) return;
             if (evfTeardownRunnable != null) {
@@ -996,7 +1005,8 @@ public class SocketService {
         try {
             byte[] packet = EvfFramePacket.pack(jpeg, seq, tsMs);
             EvfWebRtcService rtc = EvfWebRtcService.peek();
-            if (rtc != null && rtc.isVideoRtcActive() && rtc.trySendFrame(packet)) {
+            boolean sentOverRtc = rtc != null && rtc.isVideoRtcActive() && rtc.trySendFrame(packet);
+            if (sentOverRtc && !deviceMgmtEvfMirror) {
                 return;
             }
         } catch (Exception e) {
@@ -1072,6 +1082,10 @@ public class SocketService {
         Log.w(TAG, "EVF frame flow resumed after EVF ping ACK; cleared " + abandonedFrames + " stale frame ACK(s)");
     }
 
+    public void refreshCameraSettingsForControlPage() {
+        emitCameraSettingsForControlPage(lastCameraConnected);
+    }
+
     public void emitCameraSettingsForControlPage(boolean cameraConnected) {
         // Payload construction reads APK/file/stat state; never do it on the UI thread.
         if (Looper.myLooper() == Looper.getMainLooper()) {
@@ -1094,6 +1108,9 @@ public class SocketService {
             payload.put("controlPageLiveViewSource", "Webcam");
             payload.put("evfWebRtc", true);
             payload.put("evfWebRtcVer", 2);
+            WifiNetworkInfo.Result appWifiNetwork = WifiNetworkInfo.getConnectedNetwork(ctx);
+            payload.put("appWifiSsid", appWifiNetwork.ssid);
+            payload.put("appWifiSsidStatus", appWifiNetwork.status);
 
             ControlPageCommandHost host = commandHostRef.get();
             String windowState = host != null ? host.getControlPageWindowState() : "main";
@@ -1570,6 +1587,10 @@ public class SocketService {
                 startPrinterStatusPoll();
             }
         }
+    }
+
+    public boolean isDeviceMgmtEvfSocketMirrorEnabled() {
+        return deviceMgmtEvfMirror;
     }
 
     private synchronized void ensureLiveSocket() {

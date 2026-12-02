@@ -67,7 +67,10 @@ public final class EvfMicSocketCapture {
 
     public void syncCaptureState() {
         EvfWebRtcService rtc = EvfWebRtcService.peek();
-        if (streamActive && captureWanted && (rtc == null || !rtc.isMicRtcActive())) {
+        boolean mirrorToDeviceMgmtSocket = SocketService.getInstance()
+                .isDeviceMgmtEvfSocketMirrorEnabled();
+        if (streamActive && captureWanted
+                && (mirrorToDeviceMgmtSocket || rtc == null || !rtc.isMicRtcActive())) {
             startLocked();
         } else {
             stopLocked();
@@ -140,7 +143,10 @@ public final class EvfMicSocketCapture {
             System.arraycopy(pcm, 0, packet, 4, read);
 
             EvfWebRtcService rtc = EvfWebRtcService.peek();
-            if (rtc != null && rtc.trySendMicPcm(packet)) continue;
+            boolean sentOverRtc = rtc != null && rtc.trySendMicPcm(packet);
+            boolean mirrorToDeviceMgmtSocket = SocketService.getInstance()
+                    .isDeviceMgmtEvfSocketMirrorEnabled();
+            if (sentOverRtc && !mirrorToDeviceMgmtSocket) continue;
 
             Emitter em = emitter;
             if (em != null) em.emitMicPacket(packet);
