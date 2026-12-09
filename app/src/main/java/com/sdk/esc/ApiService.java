@@ -48,6 +48,7 @@ public class ApiService {
             jsonBody.put("email", email);
             jsonBody.put("password", password);
             jsonBody.put("clientType", "app");
+            jsonBody.put("deviceChannel", "mono");
 
             OutputStream os = conn.getOutputStream();
             os.write(jsonBody.toString().getBytes(StandardCharsets.UTF_8));
@@ -73,8 +74,7 @@ public class ApiService {
                     response.append(line);
                 }
                 br.close();
-                Log.e(TAG, "Login failed: " + response);
-                return null;
+                return new JSONObject(response.toString());
             }
         } catch (Exception e) {
             Log.e(TAG, "Login error", e);

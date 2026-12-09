@@ -288,7 +288,8 @@ public class LoginActivity extends AppCompatActivity {
                             showError(getString(R.string.login_error_processing));
                         }
                     } else {
-                        showError(getString(R.string.login_invalid_credentials));
+                        String fallback = getString(R.string.login_invalid_credentials);
+                        showError(response == null ? fallback : response.optString("error", fallback));
                     }
                 });
             } catch (Exception e) {
