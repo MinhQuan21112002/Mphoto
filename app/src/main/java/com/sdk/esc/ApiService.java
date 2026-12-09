@@ -39,6 +39,7 @@ public class ApiService {
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("POST");
             conn.setRequestProperty("Content-Type", "application/json");
+            conn.setRequestProperty("X-MPhoto-Client-Type", "app");
             conn.setDoOutput(true);
             conn.setConnectTimeout(30000);
             conn.setReadTimeout(30000);
@@ -46,6 +47,7 @@ public class ApiService {
             JSONObject jsonBody = new JSONObject();
             jsonBody.put("email", email);
             jsonBody.put("password", password);
+            jsonBody.put("clientType", "app");
 
             OutputStream os = conn.getOutputStream();
             os.write(jsonBody.toString().getBytes(StandardCharsets.UTF_8));

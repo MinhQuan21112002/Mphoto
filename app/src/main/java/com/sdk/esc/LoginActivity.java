@@ -253,6 +253,10 @@ public class LoginActivity extends AppCompatActivity {
                     if (response != null && response.has("token")) {
                         try {
                             String token = response.getString("token");
+                            if (token == null || token.trim().isEmpty()) {
+                                showError(getString(R.string.login_error_processing));
+                                return;
+                            }
                             tokenManager.saveToken(token);
                             if (response.has("user")) {
                                 org.json.JSONObject user = response.getJSONObject("user");
@@ -298,7 +302,6 @@ public class LoginActivity extends AppCompatActivity {
 
     private void navigateToMain() {
         Intent intent = new Intent(this, Activity_Camera2.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
     }

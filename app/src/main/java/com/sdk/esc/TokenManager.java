@@ -271,10 +271,11 @@ public class TokenManager {
                 }
                 JSONObject json = new JSONObject(payload);
                 long exp = json.optLong("exp", 0);
-                if (exp > 0) {
-                    long currentTime = System.currentTimeMillis() / 1000;
-                    return currentTime > exp;
+                // Native tokens can omit exp. The Mono session policy still applies.
+                if (!json.has("exp")) {
+                    return false;
                 }
+                return exp <= 0 || System.currentTimeMillis() / 1000 >= exp;
             }
         } catch (Exception e) {
             Log.e(TAG, "Error checking token expiration", e);
