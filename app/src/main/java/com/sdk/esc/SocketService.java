@@ -1795,6 +1795,13 @@ public class SocketService {
         }
     }
 
+    /** Gọi sau khi người dùng vừa cấp quyền vị trí. */
+    public void reportMachineLocation() {
+        if (socket != null && socket.connected() && pendingMachineAppRoomId != null) {
+            MachineLocationReporter.start(appContext, socket, pendingMachineAppRoomId);
+        }
+    }
+
     private void emitJoinMachineAppRoomIfPending() {
         if (socket == null || !socket.connected()
                 || pendingMachineAppRoomId == null || pendingMachineAppRoomId.isEmpty()) {
@@ -1811,6 +1818,7 @@ public class SocketService {
             }
             socket.emit("join-machine-app-room", payload);
             Log.d(TAG, "join-machine-app-room " + payload);
+            MachineLocationReporter.start(appContext, socket, pendingMachineAppRoomId);
         } catch (Exception e) {
             Log.e(TAG, "emitJoinMachineAppRoomIfPending error", e);
         }

@@ -1344,6 +1344,8 @@ public class Activity_Camera2 extends AppCompatActivity implements ControlPageCo
                 permissions.add(Manifest.permission.RECORD_AUDIO);
             }
             boolean wifiPermissionAdded = WifiNetworkInfo.appendPermissionIfNeeded(this, permissions);
+            // Xin chung với quyền Wi-Fi: dùng cùng request code để handler không coi là lượt xin camera.
+            wifiPermissionAdded |= MachineLocationReporter.appendPermissionIfNeeded(this, permissions);
             if (!permissions.isEmpty()) {
                 int requestCode = wifiPermissionAdded && !needCamera && !needAudio
                         ? REQUEST_WIFI_SSID_PERMISSION : REQUEST_CAMERA_PERMISSION;
@@ -1414,6 +1416,7 @@ public class Activity_Camera2 extends AppCompatActivity implements ControlPageCo
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults); // Gọi phương thức của lớp cha
+        SocketService.getInstance().reportMachineLocation();
 
         if (requestCode == REQUEST_CAMERA_PERMISSION) {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_DENIED) {
